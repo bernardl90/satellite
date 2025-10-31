@@ -1,0 +1,95 @@
+# Configuration for the leak detection pipeline
+
+data:
+  kml_path: RDA_GRCTN.kml
+  cache_dir: .cache
+  output_kml: outputs/GRCTN_hotspots.kml
+  output_geojson: outputs/GRCTN_hotspots.geojson
+  output_scores_csv: outputs/GRCTN_scores.csv
+
+time:
+  start_date: auto
+  end_date: auto
+  base_window_days: 180
+  recent_window_days: 14
+  recent_to_base_gap_days: 3
+  expand_recent_if_empty_days: 14
+
+rain_filter:
+  provider_priority: [gee_gpm, gee_chirps, local_chirps]
+  daily_rain_mm_threshold: 8
+  post_rain_exclusion_days: 2
+
+sar:
+  sensor: Sentinel-1
+  acquisition_mode: IW
+  polarizations: [VV, VH]
+  orbit_directions: [ASCENDING, DESCENDING]
+  rtc: true
+  speckle_filter: lee_5x5
+  target_resolution_m: 10
+  resampling: bilinear
+  combine_bands: weighted_mean
+  band_weights: {VV: 0.5, VH: 0.5}
+
+optical:
+  use_optical: true
+  cloud_probability_threshold: 30
+  monthly_mosaic: true
+  indices: [NDWI, MNDWI]
+
+geometry:
+  pipe_buffer_m: 15
+  sample_buffer_m: 30
+  segment_min_length_m: 50
+  merge_adjacent_hotspots_m: 50
+
+masks:
+  remove_permanent_water: true
+  remove_steep_slopes: true
+  slope_threshold_degrees: 30
+  urban_mask_source: osm_and_ghsl
+
+detect:
+  anomaly_method: zscore_diff
+  min_scenes_base: 6
+  min_scenes_recent: 2
+  hotspot_quantile: 0.97
+  min_pixel_count_per_segment: 20
+  persistence_days_recent_min: 2
+  distance_weight_sigma_m: 7
+  rain_penalty_weight: 0.2
+
+export:
+  color_scale: [#2ECC71, #F1C40F, #E67E22, #E74C3C]
+  max_pois: 300
+
+backends:
+  use_gee: true
+  use_stac_fallback: true
+  stac_url: https://catalogue.dataspace.copernicus.eu/stac
+
+credentials:
+  use_env_vars: true
+
+pipe_age:
+  age_weight: 0.20
+  adaptive_hotspot_quantile: 0.95
+  adaptive_persistence_days: 2
+  young_persistence_days: 3
+  material_lifespan:
+    PVC: 50
+    PEAD: 50
+    FoFo: 70
+    FD: 70
+    ACO: 60
+    CA: 80
+    PRFV: 60
+    DEFAULT: 50
+
+scoring:
+  w_zscore_mean: 0.50
+  w_p95_diff_db: 0.20
+  w_persistencia: 0.15
+  w_distancia_ao_eixo: 0.10
+  w_penalidade_chuva: 0.05
